@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'NolianClient-v8-source-audit.zip'
+      - 'NolianClient-v8-source-audit-with-workflow.zip'
       - '.github/workflows/build.yml'
 
 permissions:
@@ -29,13 +30,24 @@ jobs:
         with:
           gradle-version: '9.2.1'
 
-      - name: Extract project ZIP
+      - name: Find and extract project ZIP
         shell: bash
         run: |
           set -euo pipefail
-          test -f NolianClient-v8-source-audit.zip
+          ZIP_FILE=''
+          for candidate in NolianClient-v8-source-audit.zip NolianClient-v8-source-audit-with-workflow.zip; do
+            if [ -f "$candidate" ]; then ZIP_FILE="$candidate"; break; fi
+          done
+          if [ -z "$ZIP_FILE" ]; then
+            echo 'ERROR: NOLIAN v8 ZIP was not found in the repository root.'
+            echo 'Expected NolianClient-v8-source-audit.zip or NolianClient-v8-source-audit-with-workflow.zip'
+            echo 'Repository root files:'
+            ls -la
+            exit 1
+          fi
+          echo "Using archive: $ZIP_FILE"
           mkdir -p source
-          unzip -q NolianClient-v8-source-audit.zip -d source
+          unzip -q "$ZIP_FILE" -d source
           test -f source/NolianClient/build.gradle
 
       - name: Build NOLIAN CLIENT
